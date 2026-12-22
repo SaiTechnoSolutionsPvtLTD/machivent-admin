@@ -26,6 +26,7 @@ const UsersPage = () => {
   // Modal state
   const [selectedUser, setSelectedUser] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [updatingPresence, setUpdatingPresence] = useState(false);
 
   const [banModalOpen, setBanModalOpen] = useState(false);
   const [banData, setBanData] = useState({
@@ -109,6 +110,23 @@ const UsersPage = () => {
   useEffect(() => {
     fetchUsers();
   }, [page, status, debouncedSearch]);
+
+  const handlePresenceToggle = async ({ id, isOnline }) => {
+    setUpdatingPresence(true);
+    try {
+      const { data } = await api.patch(`admin/users/${id}/presence`, {
+        isOnline: !isOnline,
+      });
+      setSelectedUser((user) =>
+        user?.id === id ? { ...user, isOnline: data.isOnline } : user
+      );
+      toast.success(data.isOnline ? "User marked online." : "User marked offline.");
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Failed to update user presence.");
+    } finally {
+      setUpdatingPresence(false);
+    }
+  };
 
   // Debounce search
   useEffect(() => {
@@ -657,6 +675,20 @@ const UsersPage = () => {
                 </>
               )}
             </div>
+
+            {!isEditing && !selectedUser.deletedAt && (
+              <div className="mb-4 flex items-center justify-center gap-3 text-sm">
+                <span>{selectedUser.isOnline ? "Online" : "Offline"}</span>
+                <button
+                  type="button"
+                  onClick={() => handlePresenceToggle(selectedUser)}
+                  disabled={updatingPresence}
+                  className="rounded border border-gray-300 px-3 py-1 text-blue-950 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  {selectedUser.isOnline ? "Mark offline" : "Mark online"}
+                </button>
+              </div>
+            )}
 
             <div className="flex justify-end gap-2 mb-4">
               {isEditing ? (
